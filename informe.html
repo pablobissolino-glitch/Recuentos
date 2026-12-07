@@ -112,7 +112,7 @@ function unirRecuentos(evs, surcos){
   const por = {}; for(const s of surcos){ (por[s.ID_Evaluacion] = por[s.ID_Evaluacion] || []).push(s); }
   const claves = {};
   evs.filter(e=>e.ID_Evaluacion).forEach(e=>{
-    const k = [nrm(e.Empresa), nrm(e.Campania), grp(e.Cultivo), nrm(e.Campo), nrm(e.Lote), nrm(e.Ambiente)].join("|");
+    const k = [nrm(e.Empresa), nrm(e.Campania), grp(e.Cultivo), nrm(e.Campo), nrm(e.Lote), nrm(e.Ambiente), nrm(e.Genetica)].join("|");   // distinta genética = evaluación aparte
     (claves[k] = claves[k] || []).push(e);
   });
   const outE = [], outS = [];

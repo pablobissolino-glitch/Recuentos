@@ -225,7 +225,7 @@ table.sur{border-collapse:collapse;width:100%;font-size:12.5px}
     <label class="fld">Cultivo<select id="fCult"></select></label>
     <label class="fld">Campo<select id="fCampo"></select></label>
     <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--ink-2);cursor:pointer"><input type="checkbox" id="cUnir" style="margin-top:3px">
-      <span>Unir recuentos del mismo lote y ambiente hechos con hasta 3 días de diferencia (por ejemplo, dos personas con dos celulares)</span></label>
+      <span>Unir recuentos del mismo lote, ambiente y genética hechos con hasta 3 días de diferencia (por ejemplo, dos personas con dos celulares)</span></label>
     <details class="crit">
       <summary>Criterios de calificación</summary>
       <div id="critTabla"></div>
@@ -345,7 +345,7 @@ function unirRecuentos(evs, surcos){
   const por = {}; for(const s of surcos){ (por[s.ID_Evaluacion] = por[s.ID_Evaluacion] || []).push(s); }
   const claves = {};
   evs.filter(e=>e.ID_Evaluacion).forEach(e=>{
-    const k = [nrm(e.Empresa), nrm(e.Campania), grp(e.Cultivo), nrm(e.Campo), nrm(e.Lote), nrm(e.Ambiente)].join("|");
+    const k = [nrm(e.Empresa), nrm(e.Campania), grp(e.Cultivo), nrm(e.Campo), nrm(e.Lote), nrm(e.Ambiente), nrm(e.Genetica)].join("|");   // distinta genética = evaluación aparte
     (claves[k] = claves[k] || []).push(e);
   });
   const outE = [], outS = [];
@@ -361,7 +361,7 @@ function unirRecuentos(evs, surcos){
       const uniq = k => [...new Set(g.evs.map(e=>String(e[k]??"").trim()).filter(Boolean))];
       m._fuentes = g.evs.map(e=>e.ID_Evaluacion); m._nRec = g.evs.length;
       if(g.evs.length > 1){
-        ["Tecnico","Contratista","Sembradora","Genetica","Estado_fenologico","Antecesor"].forEach(k=>{ m[k] = uniq(k).join(" / "); });
+        ["Tecnico","Contratista","Sembradora","Estado_fenologico","Antecesor"].forEach(k=>{ m[k] = uniq(k).join(" / "); });
         const obs = g.evs.filter(e=>String(e.Observaciones||"").trim()).map(e=> (e.Tecnico?String(e.Tecnico).trim()+": ":"") + String(e.Observaciones).trim());
         m.Observaciones = obs.join(" · ");
         const dens = uniq("Densidad_siembra"), esp = uniq("Espaciamiento_cm");
@@ -472,7 +472,7 @@ $("#fCamp").onchange = filtros; $("#fCult").onchange = filtros; $("#fCampo").onc
 
 function seleccion(){
   return TODO.filter(R => R.empresa===emp && R.camp===$("#fCamp").value && R.cult===$("#fCult").value && (!$("#fCampo").value || String(R.e.Campo||"")===$("#fCampo").value))
-    .sort((a,b)=> String(a.e.Campo).localeCompare(String(b.e.Campo)) || String(a.e.Lote).localeCompare(String(b.e.Lote),undefined,{numeric:true}) || String(a.e.Ambiente).localeCompare(String(b.e.Ambiente)) || String(a.e.Fecha).localeCompare(String(b.e.Fecha)));
+    .sort((a,b)=> String(a.e.Campo).localeCompare(String(b.e.Campo)) || String(a.e.Lote).localeCompare(String(b.e.Lote),undefined,{numeric:true}) || String(a.e.Ambiente).localeCompare(String(b.e.Ambiente)) || String(a.e.Genetica||"").localeCompare(String(b.e.Genetica||"")) || String(a.e.Fecha).localeCompare(String(b.e.Fecha)));
 }
 const mean = a => { a = a.filter(x=>x!=null&&isFinite(x)); return a.length ? a.reduce((p,x)=>p+x,0)/a.length : null; };
 
@@ -637,7 +637,7 @@ function armarML(evs){
   let grupos;
   if(store.get("tablero.unir", true)){
     const claves = {};
-    L.forEach(e => { const k=[nrm(e.Empresa),nrm(e.Campania),nrm(grupo(e.Cultivo)),nrm(e.Campo),nrm(e.Lote),nrm(e.Ambiente)].join("|"); (claves[k]=claves[k]||[]).push(e); });
+    L.forEach(e => { const k=[nrm(e.Empresa),nrm(e.Campania),nrm(grupo(e.Cultivo)),nrm(e.Campo),nrm(e.Lote),nrm(e.Ambiente),nrm(e.Genetica)].join("|"); (claves[k]=claves[k]||[]).push(e); });
     grupos = [];
     for(const lista of Object.values(claves)){
       lista.sort((a,b)=>String(a.Fecha).localeCompare(String(b.Fecha)));
@@ -650,7 +650,7 @@ function armarML(evs){
     const e = Object.assign({}, g.evs[0]);
     const uniq = k => [...new Set(g.evs.map(x=>String(x[k]??"").trim()).filter(Boolean))];
     if(g.evs.length > 1){
-      ["Tecnico","Contratista","Sembradora","Genetica","Estado_fenologico","Antecesor"].forEach(k=>{ e[k] = uniq(k).join(" / "); });
+      ["Tecnico","Contratista","Sembradora","Estado_fenologico","Antecesor"].forEach(k=>{ e[k] = uniq(k).join(" / "); });
       e.Observaciones = g.evs.filter(x=>String(x.Observaciones||"").trim()).map(x=>(x.Tecnico?String(x.Tecnico).trim()+": ":"")+String(x.Observaciones).trim()).join(" · ");
     }
     const ms = [];
@@ -831,7 +831,7 @@ function renderML(rows){
       ["Entre hileras",R.esp?f1(R.esp).replace(",0","")+" cm":""],["Densidad objetivo",R.dens?f1(R.dens)+" pl/m²":""],["Contratista",e.Contratista],["Sembradora",e.Sembradora],["Técnico",e.Tecnico],["GPS",gps]].filter(x=>x[1]);
     const filas = []; for(let i=0;i<R.ms.length;i+=10) filas.push(R.ms.slice(i,i+10));
     return `<article class="lote" id="${R.id}">
-      <div class="h"><div><h4>${esc(nice(e.Lote))}<small>${esc(e.Ambiente?"ambiente "+e.Ambiente:"lote completo")}</small></h4>
+      <div class="h"><div><h4>${esc(nice(e.Lote))}<small>${esc(e.Ambiente?"ambiente "+e.Ambiente:"lote completo")}${e.Genetica?" · "+esc(e.Genetica):""}</small></h4>
         <div class="meta">${esc(nice(e.Campo))} · ${fd(e.Fecha)}${e.Estado_fenologico?" · "+esc(e.Estado_fenologico):""} · ${R.n} metros contados${R.nRec>1?` · <b>une ${R.nRec} recuentos</b> (${esc(e.Tecnico||"")})`:""}</div>
         ${R.distintos?`<div class="meta" style="color:var(--r3);font-weight:600">Atención: los recuentos unidos tienen distinta distancia entre hileras o densidad objetivo; cada metro se calculó con los suyos.</div>`:""}</div>
         <div class="chips">${chip(rl,"Logro")}${chip(rc,"CV")}</div></div>
@@ -947,7 +947,7 @@ function render(){
     const kv = [["Campo",nice(e.Campo)],["Fecha",fd(e.Fecha)],["Estado fenológico",e.Estado_fenologico],["Híbrido",e.Genetica],["Antecesor",e.Antecesor],["Densidad de siembra",R.dens?f0(R.dens)+" sem/ha":""],
       ["Espaciamiento",R.esp?f1(R.esp).replace(",0","")+" cm":""],["Dist. teórica",R.teo?f1(R.teo)+" cm":""],["Contratista",e.Contratista],["Sembradora",e.Sembradora],["Técnico",e.Tecnico],["GPS",gps]].filter(x=>x[1]);
     return `<article class="lote" id="${R.id}">
-      <div class="h"><div><h4>${esc(nice(e.Lote))}<small>${esc(e.Ambiente?"ambiente "+e.Ambiente:"lote completo")}</small></h4>
+      <div class="h"><div><h4>${esc(nice(e.Lote))}<small>${esc(e.Ambiente?"ambiente "+e.Ambiente:"lote completo")}${e.Genetica?" · "+esc(e.Genetica):""}</small></h4>
         <div class="meta">${esc(nice(e.Campo))} · ${fd(e.Fecha)}${e.Estado_fenologico?" · "+esc(e.Estado_fenologico):""} · ${R.nOk} de ${R.ss.length} surcos completos${R.nRec>1?` · <b>une ${R.nRec} recuentos</b> (${esc(e.Tecnico||"")})`:""}</div>
         ${R.distintos?`<div class="meta" style="color:var(--r3);font-weight:600">Atención: los recuentos unidos tienen distinta densidad o espaciamiento cargados; cada surco se calculó con los suyos.</div>`:""}</div>
         <div class="chips">${chip(rl,"Logro")}${chip(rc,"CV")}${chip(ru,"Singul.","un")}</div></div>
