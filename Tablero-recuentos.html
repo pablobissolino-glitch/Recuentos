@@ -428,10 +428,16 @@ function guardarClave(c){ try{ c ? localStorage.setItem("implantacion.clave", c)
 /* Si la planilla tiene una evaluación repetida (mismo ID), se usa solo la versión más nueva y los surcos de esa versión. */
 function sinDuplicados(j){
   const id = x => String(x.ID_Evaluacion??"").trim(), t = x => { const v=Date.parse(x.Actualizado); return isFinite(v)?v:0; };
+  // la fecha puede venir como 2026-11-11 o, si en la planilla quedó como texto, 11/11/2026: se pasa todo a 2026-11-11
+  const fecha = f => { const s=String(f??"").trim(); let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if(m) return `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`;
+    m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})\b/);
+    if(m) return `${m[3].length===2?"20"+m[3]:m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+    return s; };
   const ev = new Map();
-  (j.evaluaciones||[]).forEach(e => { const k=id(e); if(!k) return; const p=ev.get(k); if(!p || t(e)>=t(p)) ev.set(k, Object.assign({}, e, {ID_Evaluacion:k})); });
+  (j.evaluaciones||[]).forEach(e => { const k=id(e); if(!k) return; const p=ev.get(k); if(!p || t(e)>=t(p)) ev.set(k, Object.assign({}, e, {ID_Evaluacion:k, Fecha: fecha(e.Fecha)})); });
   const su = new Map();
-  (j.surcos||[]).forEach(s => { const k=id(s); if(k) su.set(k+"|"+s.Surco, Object.assign({}, s, {ID_Evaluacion:k})); });   // se agregan abajo: la última es la más nueva
+  (j.surcos||[]).forEach(s => { const k=id(s); if(k) su.set(k+"|"+s.Surco, Object.assign({}, s, {ID_Evaluacion:k, Fecha: fecha(s.Fecha)})); });   // se agregan abajo: la última es la más nueva
   return { evaluaciones: [...ev.values()], surcos: [...su.values()] };
 }
 async function pedirDatos(clave){
