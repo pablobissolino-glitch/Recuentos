@@ -338,16 +338,27 @@ function calcSurco(vals, esp, dens){
    Cuando dos o más personas cuentan surcos del mismo lote y ambiente (misma empresa, campaña y cultivo)
    con pocos días de diferencia, se juntan en una sola evaluación con todos los surcos. */
 const DIAS_UNIR = 3;
+/* Agrupa los recuentos del mismo lote: misma empresa, campaña, cultivo, campo, lote, ambiente y genética.
+   Ambiente y genética se comparan sin espacios, guiones, puntos ni mayúsculas ("DK 72-50" = "dk7250", "ML 2" = "ML2").
+   Un recuento sin genética cargada se une al de la genética de ese lote, si hay una sola. */
+function clavesLote(evs, cult){
+  const nrm = s => String(s??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
+  const cmp = s => nrm(s).replace(/[^a-z0-9]/g,"");
+  const base = {};
+  evs.forEach(e=>{ const k=[nrm(e.Empresa),nrm(e.Campania),cult(e.Cultivo),nrm(e.Campo),nrm(e.Lote),cmp(e.Ambiente)].join("|"); (base[k]=base[k]||[]).push(e); });
+  const claves = {};
+  for(const [k,lista] of Object.entries(base)){
+    const gens = [...new Set(lista.map(e=>cmp(e.Genetica)).filter(Boolean))];
+    lista.forEach(e=>{ const g = cmp(e.Genetica) || (gens.length===1 ? gens[0] : ""); (claves[k+"|"+g]=claves[k+"|"+g]||[]).push(e); });
+  }
+  return claves;
+}
 function unirRecuentos(evs, surcos){
   const nrm = s => String(s??"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim();
   const grp = c => { const x=nrm(c); return x.startsWith("giras")?"girasol":x.startsWith("maiz")?"maiz":x; };
   const dia = f => { const m=String(f||"").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Date.UTC(+m[1],+m[2]-1,+m[3])/864e5 : null; };
   const por = {}; for(const s of surcos){ (por[s.ID_Evaluacion] = por[s.ID_Evaluacion] || []).push(s); }
-  const claves = {};
-  evs.filter(e=>e.ID_Evaluacion).forEach(e=>{
-    const k = [nrm(e.Empresa), nrm(e.Campania), grp(e.Cultivo), nrm(e.Campo), nrm(e.Lote), nrm(e.Ambiente), nrm(e.Genetica)].join("|");   // distinta genética = evaluación aparte
-    (claves[k] = claves[k] || []).push(e);
-  });
+  const claves = clavesLote(evs.filter(e=>e.ID_Evaluacion), grp);   // distinta genética = evaluación aparte
   const outE = [], outS = [];
   for(const lista of Object.values(claves)){
     lista.sort((a,b)=>String(a.Fecha).localeCompare(String(b.Fecha)));
@@ -362,6 +373,7 @@ function unirRecuentos(evs, surcos){
       m._fuentes = g.evs.map(e=>e.ID_Evaluacion); m._nRec = g.evs.length;
       if(g.evs.length > 1){
         ["Tecnico","Contratista","Sembradora","Estado_fenologico","Antecesor"].forEach(k=>{ m[k] = uniq(k).join(" / "); });
+        m.Genetica = uniq("Genetica")[0] || "";
         const obs = g.evs.filter(e=>String(e.Observaciones||"").trim()).map(e=> (e.Tecnico?String(e.Tecnico).trim()+": ":"") + String(e.Observaciones).trim());
         m.Observaciones = obs.join(" · ");
         const dens = uniq("Densidad_siembra"), esp = uniq("Espaciamiento_cm");
@@ -645,8 +657,7 @@ function armarML(evs){
   const L = evs.filter(e => e.ID_Evaluacion && esMetroLineal(e));
   let grupos;
   if(store.get("tablero.unir", true)){
-    const claves = {};
-    L.forEach(e => { const k=[nrm(e.Empresa),nrm(e.Campania),nrm(grupo(e.Cultivo)),nrm(e.Campo),nrm(e.Lote),nrm(e.Ambiente),nrm(e.Genetica)].join("|"); (claves[k]=claves[k]||[]).push(e); });
+    const claves = clavesLote(L, c => nrm(grupo(c)));
     grupos = [];
     for(const lista of Object.values(claves)){
       lista.sort((a,b)=>String(a.Fecha).localeCompare(String(b.Fecha)));
@@ -660,6 +671,7 @@ function armarML(evs){
     const uniq = k => [...new Set(g.evs.map(x=>String(x[k]??"").trim()).filter(Boolean))];
     if(g.evs.length > 1){
       ["Tecnico","Contratista","Sembradora","Estado_fenologico","Antecesor"].forEach(k=>{ e[k] = uniq(k).join(" / "); });
+      e.Genetica = uniq("Genetica")[0] || "";
       e.Observaciones = g.evs.filter(x=>String(x.Observaciones||"").trim()).map(x=>(x.Tecnico?String(x.Tecnico).trim()+": ":"")+String(x.Observaciones).trim()).join(" · ");
     }
     const ms = [];
