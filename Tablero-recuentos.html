@@ -413,6 +413,15 @@ const DIRECCION = "https://script.google.com/macros/s/AKfycbxgueuu9H07QCoBAr4dhB
 const direccion = () => { try{ return localStorage.getItem("implantacion.datosUrl") || DIRECCION; }catch(e){ return DIRECCION; } };
 const claveGuardada = () => { try{ return localStorage.getItem("implantacion.clave") || ""; }catch(e){ return ""; } };
 function guardarClave(c){ try{ c ? localStorage.setItem("implantacion.clave", c) : localStorage.removeItem("implantacion.clave"); }catch(e){} }
+/* Si la planilla tiene una evaluación repetida (mismo ID), se usa solo la versión más nueva y los surcos de esa versión. */
+function sinDuplicados(j){
+  const id = x => String(x.ID_Evaluacion??"").trim(), t = x => { const v=Date.parse(x.Actualizado); return isFinite(v)?v:0; };
+  const ev = new Map();
+  (j.evaluaciones||[]).forEach(e => { const k=id(e); if(!k) return; const p=ev.get(k); if(!p || t(e)>=t(p)) ev.set(k, Object.assign({}, e, {ID_Evaluacion:k})); });
+  const su = new Map();
+  (j.surcos||[]).forEach(s => { const k=id(s); if(k) su.set(k+"|"+s.Surco, Object.assign({}, s, {ID_Evaluacion:k})); });   // se agregan abajo: la última es la más nueva
+  return { evaluaciones: [...ev.values()], surcos: [...su.values()] };
+}
 async function pedirDatos(clave){
   const r = await fetch(direccion(), { method:"POST", body: JSON.stringify({ accion:"datos", clave }) });
   let j; try{ j = await r.json(); }catch(e){ throw new Error("red"); }
@@ -430,7 +439,7 @@ async function cargar(clave){
   if(!clave){ m.className="msg bad"; m.textContent="Ingresá la clave del equipo."; return; }
   $("#st").textContent = "Cargando…"; m.textContent=""; $("#btnLoad").disabled = true;
   try{
-    const j = await pedirDatos(clave);
+    const j = sinDuplicados(await pedirDatos(clave));
     guardarClave(clave);
     TODO = [...armar(j.evaluaciones, j.surcos||[]), ...armarML(j.evaluaciones)];
     $("#st").textContent = `${TODO.length} evaluaciones · ${new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})}`;
