@@ -245,7 +245,7 @@ body.padon .toast{bottom:auto;top:calc(70px + env(safe-area-inset-top,0px))}
     <label class="f">Empresa<input id="iEmpresa" readonly tabindex="-1" placeholder="sale del lote"></label>
     <label class="f">Campo<input id="iCampo" readonly tabindex="-1" placeholder="sale del lote"></label>
     <label class="f">Cultivo
-      <select id="iCultivo"><option>Maíz</option><option>Maíz tardío</option><option>Girasol</option><option>Soja</option><option>Soja 2da</option><option>Trigo</option><option>Cebada</option></select></label>
+      <select id="iCultivo"><option>Maíz</option><option>Maíz tardío</option><option>Maíz 2da</option><option>Girasol</option><option>Soja</option><option>Soja 2da</option><option>Trigo</option><option>Cebada</option></select></label>
     <label class="f">Genética<input id="iGen" list="dlGen" placeholder="Híbrido"></label>
     <label class="f">Ambiente / sitio
       <select id="iAmb"></select></label>
@@ -390,7 +390,7 @@ body.padon .toast{bottom:auto;top:calc(70px + env(safe-area-inset-top,0px))}
 <script src="vosk.js"></script>
 <script>
 "use strict";
-const VERSION = "1.7.1";
+const VERSION = "1.7.2";
 const DOBLE_CM = 3, FALLA_X = 2;   // criterio de dobles y fallas
 /* Calificación de logro y CV por cultivo (criterios del equipo) */
 const CRITERIOS = { "Maíz": { logro:[95,90,85,80], cv:[20,25,30,40] }, "Girasol": { logro:[95,90,80,70], cv:[20,25,35,40] } };
@@ -601,7 +601,7 @@ for(const [id,k] of Object.entries(F)){
 $("#iTec").addEventListener("change", e=>{ db.cfg.tec = e.target.value; save(); });
 // buscador de lotes
 function cultivoDe(c){ c=(c||"").toLowerCase(); if(c.includes("giras")) return "Girasol"; if(c.includes("soja")) return /2|seg/.test(c)?"Soja 2da":"Soja";
-  if(c.includes("trigo")) return "Trigo"; if(c.includes("ceb")) return "Cebada"; if(c.includes("tard")) return "Maíz tardío"; return "Maíz"; }
+  if(c.includes("trigo")) return "Trigo"; if(c.includes("ceb")) return "Cebada"; if(c.includes("tard")) return "Maíz tardío"; if(c.includes("maiz")||c.includes("maíz")) return /2|seg/.test(c)?"Maíz 2da":"Maíz"; return "Maíz"; }
 // densidad del lote/ambiente: en maíz y girasol viene en sem/m² y se pasa a sem/ha; en soja y fina queda en pl/m²
 const densDesdeLista = d => esML(cur) ? String(d).replace(".",",") : String(Math.round(d*10000));
 function etiquetas(){

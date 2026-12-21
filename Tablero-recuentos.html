@@ -316,7 +316,7 @@ const fp = (v,d=1) => v==null||!isFinite(v) ? "—" : (v*100).toLocaleString("es
 const fd = s => { const m=String(s||"").match(/^(\d{4})-(\d{2})-(\d{2})/); return m?`${m[3]}/${m[2]}/${m[1]}`:String(s||""); };
 const nice = s => String(s||"").replace(/_/g," ");
 const numv = v => { if(v===""||v==null) return null; const x = typeof v==="number" ? v : parseFloat(String(v).replace(",",".")); return isFinite(x)?x:null; };
-const grupo = c => { const x=String(c||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,""); return x.startsWith("giras")?"Girasol":x.startsWith("maiz")?"Maíz":x.startsWith("soja")?(/2|seg/.test(x)?"Soja 2da":"Soja"):x.startsWith("trigo")?"Trigo":x.startsWith("ceb")?"Cebada":(c||"Sin cultivo"); };
+const grupo = c => { const x=String(c||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,""); return x.startsWith("giras")?"Girasol":x.startsWith("maiz")?(/tard/.test(x)?"Maíz tardío":/2|seg/.test(x)?"Maíz 2da":"Maíz"):x.startsWith("soja")?(/2|seg/.test(x)?"Soja 2da":"Soja"):x.startsWith("trigo")?"Trigo":x.startsWith("ceb")?"Cebada":(c||"Sin cultivo"); };
 
 /* ---------- cálculos (los mismos de la app y de la planilla) ---------- */
 function calcSurco(vals, esp, dens){
@@ -362,7 +362,7 @@ function clavesLote(evs, cult){
 }
 function unirRecuentos(evs, surcos){
   const nrm = s => String(s??"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim();
-  const grp = c => { const x=nrm(c); return x.startsWith("giras")?"girasol":x.startsWith("maiz")?"maiz":x; };
+  const grp = c => nrm(grupo(c));   // maíz, maíz tardío y maíz 2da no se unen entre sí
   const dia = f => { const m=String(f||"").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Date.UTC(+m[1],+m[2]-1,+m[3])/864e5 : null; };
   const por = {}; for(const s of surcos){ (por[s.ID_Evaluacion] = por[s.ID_Evaluacion] || []).push(s); }
   const claves = clavesLote(evs.filter(e=>e.ID_Evaluacion), grp);   // distinta genética = evaluación aparte

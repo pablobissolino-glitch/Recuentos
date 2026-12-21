@@ -96,7 +96,7 @@ const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">"
 const POR_ARCHIVO = 20, MAX_SURCOS = 8, N_DIST = 15;
 const ANTECESOR = {"arveja":"arv","avena":"av","camelina":"cam","cebada":"ce","cebada silo":"ces","centeno":"cent","cultivo de servicio":"cc","garbanzo":"garb","girasol":"gi","inundacion":"inund","maiz":"mz","maiz tardio":"mzt","maiz 2da":"mz2","maiz pastoreo":"mzp","maiz silo":"mzs","maiz silo tardio":"mzst","maiz silo 2da":"mzs2","mani":"mn","natural":"nat","papa":"papa","pasto lloron":"LL","pastura":"PP","soja":"sj","soja 2da":"sj2","sorgo":"sg","sorgo pastoreo":"sgp","sorgo silo":"sgs","trigo":"tr","trigo silo":"trs","verdeo de invierno":"vi","verdeo de verano":"vv","triticale silo":"trits","centeno silo":"cents","vicia + graminea silo":"grs/vics"};
 const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").trim();
-const grupoCultivo = c => norm(c).startsWith("giras") ? "Girasol" : (norm(c).startsWith("maiz") ? "Maíz" : (c||"Sin cultivo"));
+const grupoCultivo = c => { const x=norm(c); return x.startsWith("giras") ? "Girasol" : x.startsWith("maiz") ? (/tard/.test(x)?"Maíz tardío":/2|seg/.test(x)?"Maíz 2da":"Maíz") : (c||"Sin cultivo"); };
 let EV=[], SU={}, plantilla=null;
 const esMetroLineal = e => String(e.Metodo||"")==="Metro lineal" || /soja|trigo|cebada/i.test(String(e.Cultivo||""));
 
@@ -129,7 +129,7 @@ function clavesLote(evs, cult){
 }
 function unirRecuentos(evs, surcos){
   const nrm = s => String(s??"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim();
-  const grp = c => { const x=nrm(c); return x.startsWith("giras")?"girasol":x.startsWith("maiz")?"maiz":x; };
+  const grp = c => nrm(grupoCultivo(c));   // maíz, maíz tardío y maíz 2da no se unen entre sí
   const dia = f => { const m=String(f||"").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Date.UTC(+m[1],+m[2]-1,+m[3])/864e5 : null; };
   const por = {}; for(const s of surcos){ (por[s.ID_Evaluacion] = por[s.ID_Evaluacion] || []).push(s); }
   const claves = clavesLote(evs.filter(e=>e.ID_Evaluacion), grp);   // distinta genética = evaluación aparte
